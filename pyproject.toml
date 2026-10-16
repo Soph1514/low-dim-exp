@@ -1,0 +1,28 @@
+[project]
+name = "low-dim-exp"
+version = "0.1.0"
+description = "Dimensionality reduction limits of foundation-model embeddings in attention-based MIL."
+readme = "README.md"
+requires-python = ">=3.12"   
+license-files = ["LICENSE"]
+dependencies = [
+    "click>=8.5.0",
+    "numpy",
+    "pyyaml",
+    "scikit-learn",
+    "torch",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+analysis = ["scikit-dimension", "matplotlib"]   # intrinsic dimension, plots
+
+[project.scripts]
+low-dim-exp = "low_dim_exp.cli.main:cli"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
