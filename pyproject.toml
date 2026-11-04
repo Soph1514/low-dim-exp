@@ -8,10 +8,12 @@ license-files = ["LICENSE"]
 dependencies = [
     "click>=8.5.0",
     "numpy",
+    "python-dotenv>=1.2.4",
     "pyyaml",
     "scikit-learn",
     "torch",
     "tqdm",
+    "zarr>=3.4.2",
 ]
 
 [project.optional-dependencies]
@@ -26,3 +28,8 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

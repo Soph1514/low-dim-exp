@@ -18,8 +18,12 @@ dist/
 .coverage
 htmlcov/
 
-# Data and results: never commit these
+# Data and results
 results/
 *.pt
 *.parquet
 *.h5
+
+dev-data/
+*.zarr/
+
