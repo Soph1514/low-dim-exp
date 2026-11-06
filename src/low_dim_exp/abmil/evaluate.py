@@ -1,21 +1,21 @@
 import torch
-from torch import nn
-from torch.utils.data import DataLoader
+import numpy as np
 from sklearn.metrics import roc_auc_score
 
 
-@torch.no_grad() # doesn't record operations for gradients 
-def predict(model: nn.Module, loader: DataLoader) -> tuple[list[float], list[int]]:
-    """Run the model over a loader; return each slide's probability and true label."""
+@torch.no_grad()
+def predict(model, loader):
     model.eval()
     probs, labels = [], []
     for bag in loader:
-        logit, _ = model(bag.features)
-        probs.append(torch.sigmoid(logit).item())
+        logits, _ = model(bag.features)
+        probs.append(torch.softmax(logits, dim=1).squeeze(0).tolist())  
         labels.append(bag.label)
-    return probs, labels
+    return np.array(probs), np.array(labels)
 
-
-def auc_score(probs: list[float], labels: list[int]) -> float:
-    """Area under the ROC curve for slide probabilities against true labels."""
-    return float(roc_auc_score(labels, probs))
+def auc_score(probs, labels):
+    # for 2 class classification 
+    if probs.shape[1] == 2:
+        return roc_auc_score(labels, probs[:, 1])     # P(malignant)
+    # for 4, 9 classification
+    return roc_auc_score(labels, probs, multi_class="ovr")

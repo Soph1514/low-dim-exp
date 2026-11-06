@@ -13,8 +13,3 @@ class Bag:
     features: torch.Tensor  # (n_patches, d)
     label: int  
     coords: torch.Tensor | None = None  
-
-def collate_single(batch: list[Bag]) -> Bag:
-    """Collate for batch_size=1: return the lone Bag as is."""
-    (bag,) = batch
-    return bag

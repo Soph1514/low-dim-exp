@@ -15,9 +15,9 @@ def train_one_epoch(
     total = 0.0
     for bag in loader:
         optimizer.zero_grad()
-        logit, _ = model(bag.features)
-        label = torch.tensor([[bag.label]], dtype=torch.float32)
-        loss = loss_fn(logit, label)
+        logits, _ = model(bag.features)
+        label = torch.tensor([bag.label])
+        loss = loss_fn(logits, label)
         loss.backward()
         optimizer.step()
         total += loss.item()

@@ -14,14 +14,14 @@ set_seed(1)
 root = embeddings_root()
 records = read_index(index_csv(), "train", root=root)
 ds = IcairdDataset(root, records, "uni", "binary")
-loader = DataLoader(ds, batch_size=1, shuffle=True, collate_fn=collate_single)
+loader = DataLoader(ds, batch_size=None, shuffle=True)
 
-model = ABMIL(in_dim=1024)
-loss_fn = nn.BCEWithLogitsLoss()
+model = ABMIL(in_dim=1024, num_classes=2)
+loss_fn = nn.CrossEntropyLoss()
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
 
  # same slides as training for now
-eval_loader = DataLoader(ds, batch_size=1, shuffle=False, collate_fn=collate_single)
+eval_loader = DataLoader(ds, batch_size=None, shuffle=True)
 
 history = fit(model, loader, eval_loader, loss_fn, optimizer, epochs=20)
 
