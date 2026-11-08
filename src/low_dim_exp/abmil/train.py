@@ -34,7 +34,7 @@ def fit(
     epochs: int,
 ) -> list[dict]:
     """Train for `epochs`, track valid loss and AUC, and restore the best epoch's weights."""
-    best_auc = -1.0
+    best_loss = float("inf")   
     best_state = None
     history = []
 
@@ -55,13 +55,16 @@ def fit(
             f"valid loss {valid_loss:.4f}  valid auc {valid_auc:.3f}",
             flush=True,
         )
-        if valid_auc > best_auc:
-            best_auc = valid_auc
-            # save a snapshot of the model's weights 
+        if valid_loss < best_loss:
+            best_loss = valid_loss
+            best_epoch = epoch
             best_state = copy.deepcopy(model.state_dict())
 
     if best_state is None:
-        raise RuntimeError("no valid epoch: valid AUC was never defined (one class in valid?)")
-    
+        raise RuntimeError("no epoch had a finite valid loss (epochs=0 or the loss was NaN)")
+
+    for row in history:
+        row["is_best"] = int(row["epoch"] == best_epoch)
+
     model.load_state_dict(best_state)
     return history

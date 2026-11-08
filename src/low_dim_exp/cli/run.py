@@ -1,14 +1,17 @@
-"Trains and evaluates one ABMIL run"
+"""Trains, evaluates and reports one ABMIL run."""
 
 import click
-from low_dim_exp.config import RunConfig
+
+from low_dim_exp.cli.options import make_config, run_options
+from low_dim_exp.pipeline import evaluate_run, train_run
+from low_dim_exp.report import report_run
+
 
 @click.command()
-@click.option("--projection", type=click.Choice(["none", "pca"]), default="none")
-@click.option("--dim", default=None)
-@click.option("--task", default="binary")
-@click.option("--seed", default=0)
-
-def run(projection, dim, task, seed):
-    cfg = RunConfig(projection=projection, dim=dim, task=task, seed=seed)
-    
+@run_options
+def run(**kwargs):
+    """Train, evaluate and report one run (train -> evaluate -> report)."""
+    run_path = train_run(make_config(**kwargs))
+    click.echo(f"trained: {run_path}")
+    click.echo(f"metrics: {evaluate_run(run_path)}")
+    click.echo(f"report:  {report_run(run_path)}")

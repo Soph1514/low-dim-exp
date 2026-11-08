@@ -25,8 +25,7 @@ def plot_learning_curve(run: Path, out: Path) -> None:
     """Train/valid loss and valid AUC per epoch, with the best epoch marked."""
     h = read_history(run)
     epochs = h["epoch"]
-    # same rule as fit: the first epoch with the highest valid AUC
-    best = max(range(len(epochs)), key=lambda i: h["valid_auc"][i])
+    best = h["is_best"].index(1.0)      # the epoch fit kept (lowest valid loss)
 
     fig, (ax_loss, ax_auc) = plt.subplots(1, 2, figsize=(10, 4))
 

@@ -30,7 +30,7 @@ def test_binary_perfect_ranking():
     assert m["average_precision"] == pytest.approx(1.0)
     assert m["confusion_matrix"] == [[2, 0], [0, 2]]
 
-
+@pytest.mark.filterwarnings("ignore::UserWarning")
 def test_one_class_gives_no_auc():
     probs = np.array([[0.2, 0.8], [0.3, 0.7]])
     labels = np.array([1, 1])

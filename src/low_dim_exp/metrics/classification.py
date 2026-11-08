@@ -22,6 +22,7 @@ def auc_score(probs, labels):
 
 def mean_loss(probs, labels) -> float:
     """Mean cross-entropy from class probabilities (same as CrossEntropyLoss)."""
+    probs = probs / probs.sum(axis=1, keepdims=True)  #ensure each row sums up to 1
     return float(log_loss(labels, probs, labels=list(range(probs.shape[1]))))
 
 
