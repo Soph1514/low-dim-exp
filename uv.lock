@@ -496,6 +496,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
+    { name = "matplotlib" },
     { name = "numpy" },
     { name = "python-dotenv" },
     { name = "pyyaml" },
@@ -519,6 +520,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "click", specifier = ">=8.5.0" },
+    { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "matplotlib", marker = "extra == 'analysis'" },
     { name = "numpy" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
