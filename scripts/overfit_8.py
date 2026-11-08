@@ -4,7 +4,6 @@ from torch.utils.data import DataLoader
 
 from low_dim_exp.abmil.model import ABMIL
 from low_dim_exp.abmil.train import fit
-from low_dim_exp.datasets.base import collate_single
 from low_dim_exp.datasets.icaird import IcairdDataset, read_index
 from low_dim_exp.paths import embeddings_root, index_csv
 from low_dim_exp.seeds import set_seed

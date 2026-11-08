@@ -1,10 +1,11 @@
 from pathlib import Path
-
 import torch, zarr, csv 
 from dataclasses import dataclass
 from low_dim_exp.datasets.base import Bag
 from low_dim_exp.datasets.tasks import label_index
-from torch.utils.data import Dataset
+from torch.utils.data import Dataset, DataLoader
+from low_dim_exp.config import RunConfig
+from low_dim_exp.paths import embeddings_root, index_csv
 
 
 def read_slide(root: Path, slide_id: str, encoder: str) -> tuple[torch.Tensor, torch.Tensor]:
@@ -46,6 +47,17 @@ def load_bag(root: Path, record: SlideRecord, encoder: str, task: str) -> Bag:
     features, coords = read_slide(root, record.slide_id, encoder)
     label = label_index(task, record.category, record.subcategory)
     return Bag(slide_id=record.slide_id, features=features, label=label, coords=coords)
+
+def make_loader(cfg: RunConfig, split: str, shuffle) -> DataLoader:
+    root = embeddings_root()
+    records = read_index(index_csv(), split, root)
+
+    if not records: 
+        raise ValueError(f"no slides found for split {split!r} under {root}")
+    ds = IcairdDataset(embeddings_root(), records, cfg.encoder, cfg.task)
+    loader = DataLoader(ds, batch_size=None, shuffle=shuffle)
+
+    return loader
 
 
 class IcairdDataset(Dataset):
