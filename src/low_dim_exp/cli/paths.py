@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from low_dim_exp.config import RunConfig
+from low_dim_exp.cli.config import RunConfig
 from dotenv import load_dotenv
 
 load_dotenv()

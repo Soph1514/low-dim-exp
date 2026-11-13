@@ -2,7 +2,7 @@ import torch, copy
 from torch import nn
 from torch.utils.data import DataLoader
 from low_dim_exp.abmil.evaluate import predict
-from low_dim_exp.metrics.classification import auc_score, mean_loss
+from low_dim_exp.metrics.metrics import auc_score, mean_loss
 
 
 def train_one_epoch(

@@ -1,6 +1,6 @@
 from click.testing import CliRunner
 
-from low_dim_exp.cli.main import cli
+from low_dim_exp.__main__ import cli
 
 
 def invoke(*args):
@@ -10,7 +10,7 @@ def invoke(*args):
 def test_train_passes_options_to_the_config(monkeypatch, tmp_path):
     configs = []
     monkeypatch.setattr(
-        "low_dim_exp.cli.train.train_run", lambda cfg: configs.append(cfg) or tmp_path
+        "low_dim_exp.cli.pipeline.train_run", lambda cfg: configs.append(cfg) or tmp_path
     )
     result = invoke("train", "--task", "4class", "--seed", "3", "--epochs", "5", "--lr", "0.001")
     assert result.exit_code == 0, result.output
@@ -21,9 +21,9 @@ def test_train_passes_options_to_the_config(monkeypatch, tmp_path):
 
 def test_run_calls_the_three_stages_in_order(monkeypatch, tmp_path):
     calls = []
-    monkeypatch.setattr("low_dim_exp.cli.run.train_run", lambda cfg: calls.append("train") or tmp_path)
-    monkeypatch.setattr("low_dim_exp.cli.run.evaluate_run", lambda run: calls.append("evaluate") or tmp_path)
-    monkeypatch.setattr("low_dim_exp.cli.run.report_run", lambda run: calls.append("report") or tmp_path)
+    monkeypatch.setattr("low_dim_exp.cli.pipeline.train_run", lambda cfg: calls.append("train") or tmp_path)
+    monkeypatch.setattr("low_dim_exp.cli.pipeline.evaluate_run", lambda run: calls.append("evaluate") or tmp_path)
+    monkeypatch.setattr("low_dim_exp.cli.pipeline.report_run", lambda run: calls.append("report") or tmp_path)
     result = invoke("run")
     assert result.exit_code == 0, result.output
     assert calls == ["train", "evaluate", "report"]
@@ -32,7 +32,7 @@ def test_run_calls_the_three_stages_in_order(monkeypatch, tmp_path):
 def test_dim_is_parsed_as_number_or_id(monkeypatch, tmp_path):
     configs = []
     monkeypatch.setattr(
-        "low_dim_exp.cli.train.train_run", lambda cfg: configs.append(cfg) or tmp_path
+        "low_dim_exp.cli.pipeline.train_run", lambda cfg: configs.append(cfg) or tmp_path
     )
     invoke("train", "--projection", "pca", "--dim", "128")
     invoke("train", "--projection", "pca", "--dim", "id")

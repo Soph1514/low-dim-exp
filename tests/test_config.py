@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from low_dim_exp.config import RunConfig, load_config, save_config
-from low_dim_exp.paths import run_dir
+from low_dim_exp.cli.config import RunConfig, load_config, save_config
+from low_dim_exp.cli.paths import run_dir
 
 
 def test_config_round_trip(tmp_path):

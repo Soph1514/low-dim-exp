@@ -2,7 +2,7 @@ import csv
 import json
 from pathlib import Path
 
-from low_dim_exp.pipeline import evaluate_run
+from low_dim_exp.cli.pipeline import evaluate_run
 
 run = Path("results/binary/uni/none/seed0")
 metrics = json.loads(evaluate_run(run).read_text())

@@ -30,9 +30,9 @@ def safe_auc(probs, labels):
     """AUC, or None when it isn't defined (e.g. only one class in the split)."""
     try:
         value = float(auc_score(probs, labels))
-    except ValueError:                  # some versions raise ...
+    except ValueError:                 
         return None
-    return None if np.isnan(value) else value   # ... others warn and return nan
+    return None if np.isnan(value) else value   
 
 
 def compute_metrics(probs, labels, num_classes: int) -> dict:

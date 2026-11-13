@@ -2,11 +2,12 @@ import csv
 import json
 from pathlib import Path
 
+import click
 import matplotlib
 import numpy as np
 from sklearn.metrics import RocCurveDisplay
 
-from low_dim_exp.config import load_config
+from low_dim_exp.cli.config import load_config
 from low_dim_exp.datasets.tasks import label_names
 
 matplotlib.use("Agg")           # draw to files only, so it also works on Hypatia
@@ -49,25 +50,43 @@ def plot_confusion_matrices(run: Path, out: Path) -> None:
     """Confusion matrix for valid and test: counts and % of each true class."""
     names = label_names(load_config(run / "config.json").task)
     metrics = json.loads((run / "metrics.json").read_text())
+    k = len(names)
 
-    side = max(4, 0.8 * len(names))
-    fig, axes = plt.subplots(1, 2, figsize=(2 * side + 1, side + 1))
+    side = max(4, 0.8 * k)
+    fig, axes = plt.subplots(1, 2, figsize=(2 * side + 2, side + 1))
     for ax, split in zip(axes, ("valid", "test")):
         cm = np.array(metrics[split]["confusion_matrix"])
         totals = cm.sum(axis=1, keepdims=True)
         share = np.divide(cm, totals, out=np.zeros(cm.shape), where=totals > 0)
 
         ax.imshow(share, vmin=0, vmax=1, cmap="Blues")
-        ax.set_xticks(range(len(names)), names, rotation=45, ha="right")
-        ax.set_yticks(range(len(names)), names)
-        ax.set(xlabel="predicted", ylabel="true", title=split)
-        for i in range(len(names)):
-            for j in range(len(names)):
-                colour = "white" if share[i, j] > 0.5 else "black"
-                ax.text(j, i, f"{cm[i, j]}\n{share[i, j]:.0%}",
-                        ha="center", va="center", color=colour)
 
-    fig.tight_layout()
+        # class names: horizontal when they fit, tilted when there are many classes
+        tilt = k > 4
+        ax.set_xticks(range(k), names, rotation=45 if tilt else 0, ha="right" if tilt else "center")
+        ax.set_yticks(range(k), names)
+        ax.tick_params(length=0, labelsize=11)
+
+        # axis titles: bold and larger, so they stand out from the class names
+        ax.set_xlabel("Predicted label", fontsize=13, fontweight="bold", labelpad=10)
+        ax.set_ylabel("True label", fontsize=13, fontweight="bold", labelpad=10)
+        ax.set_title(split.capitalize(), fontsize=14, pad=10)
+
+        # a thin white gap between the cells, no frame
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        ax.set_xticks(np.arange(-0.5, k, 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, k, 1), minor=True)
+        ax.grid(which="minor", color="white", linewidth=3)
+        ax.tick_params(which="minor", length=0)
+
+        for i in range(k):
+            for j in range(k):
+                colour = "white" if share[i, j] > 0.5 else "#111827"
+                ax.text(j, i, f"{cm[i, j]}\n{share[i, j]:.0%}",
+                        ha="center", va="center", color=colour, fontsize=13)
+
+    fig.tight_layout(w_pad=5)        
     fig.savefig(out, dpi=150)
     plt.close(fig)
 
@@ -159,3 +178,12 @@ def report_run(run: Path) -> Path:
     plot_per_class_recall(run, out / "per_class_recall.png")
     write_metrics_table(run, out / "metrics.md")
     return out
+
+
+@click.command()
+@click.option("--run-dir", required=True,
+              type=click.Path(exists=True, file_okay=False, path_type=Path),
+              help="Folder written by `train` and `evaluate`.")
+def report(run_dir):
+    """Write the learning curve, ROC, confusion matrix and metrics table."""
+    click.echo(f"report: {report_run(run_dir)}")

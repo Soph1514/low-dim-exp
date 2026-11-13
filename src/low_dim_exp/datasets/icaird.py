@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from low_dim_exp.datasets.base import Bag
 from low_dim_exp.datasets.tasks import label_index
 from torch.utils.data import Dataset, DataLoader
-from low_dim_exp.config import RunConfig
-from low_dim_exp.paths import embeddings_root, index_csv
+from low_dim_exp.cli.config import RunConfig
+from low_dim_exp.cli.paths import embeddings_root, index_csv
 
 
 def read_slide(root: Path, slide_id: str, encoder: str) -> tuple[torch.Tensor, torch.Tensor]:

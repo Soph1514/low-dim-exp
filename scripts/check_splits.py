@@ -1,6 +1,6 @@
 from collections import Counter
 
-from low_dim_exp.config import RunConfig
+from low_dim_exp.cli.config import RunConfig
 from low_dim_exp.datasets.icaird import make_loader
 
 cfg = RunConfig()

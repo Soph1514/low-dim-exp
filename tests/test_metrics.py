@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from low_dim_exp.metrics.classification import compute_metrics, mean_loss
+from low_dim_exp.metrics.metrics import compute_metrics, mean_loss
 
 # 100 slides: 80 not malignant (72 cleared), 20 malignant (15 found)
 LABELS = np.array([0] * 80 + [1] * 20)

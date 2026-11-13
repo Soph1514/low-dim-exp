@@ -21,7 +21,7 @@ dependencies = [
 analysis = ["scikit-dimension", "matplotlib"]   # intrinsic dimension, plots
 
 [project.scripts]
-low-dim-exp = "low_dim_exp.cli.main:cli"
+low-dim-exp = "low_dim_exp.__main__:main"
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13"]

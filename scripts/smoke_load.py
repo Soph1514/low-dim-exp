@@ -1,5 +1,5 @@
 from low_dim_exp.datasets.icaird import read_index, load_bag
-from low_dim_exp.paths import embeddings_root, index_csv
+from low_dim_exp.cli.paths import embeddings_root, index_csv
 
 root = embeddings_root()
 records = read_index(index_csv(), "train", root=root)
