@@ -34,3 +34,15 @@ testpaths = ["tests"]
 dev = [
     "pytest>=9.2.0",
 ]
+
+# Hypatia's GPU driver (555) supports CUDA 12.5, but the PyPI torch wheel for Linux
+# ships a CUDA 13 runtime, which needs driver 580 or newer. CUDA 12 has minor-version
+# compatibility, so a cu126 build runs on any driver from 525 up. macOS is unaffected:
+# it keeps the PyPI wheel, which has no CUDA in it at all.
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true           # only used by packages that ask for it by name
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux'" }]
