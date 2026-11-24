@@ -29,6 +29,25 @@ def test_run_calls_the_three_stages_in_order(monkeypatch, tmp_path):
     assert calls == ["train", "evaluate", "report"]
 
 
+def test_run_loops_over_the_seeds(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr("low_dim_exp.cli.pipeline.train_run", lambda cfg: calls.append(("train", cfg.seed)) or tmp_path)
+    monkeypatch.setattr("low_dim_exp.cli.pipeline.evaluate_run", lambda run: calls.append(("evaluate",)) or tmp_path)
+    monkeypatch.setattr("low_dim_exp.cli.pipeline.report_run", lambda run: calls.append(("report",)) or tmp_path)
+    result = invoke("run", "--seed", "2", "--seeds", "3")
+    assert result.exit_code == 0, result.output
+    assert calls == [("train", s) if stage == "train" else (stage,)
+                     for s in (2, 3, 4) for stage in ("train", "evaluate", "report")]
+
+
+def test_run_rejects_zero_seeds_and_bad_options_before_training(monkeypatch):
+    trained = []
+    monkeypatch.setattr("low_dim_exp.cli.pipeline.train_run", lambda cfg: trained.append(cfg))
+    assert invoke("run", "--seeds", "0").exit_code == 2
+    assert invoke("run", "--seeds", "3", "--projection", "pca").exit_code == 2    # pca needs --dim
+    assert trained == []
+
+
 def test_dim_is_parsed_as_number_or_id(monkeypatch, tmp_path):
     configs = []
     monkeypatch.setattr(

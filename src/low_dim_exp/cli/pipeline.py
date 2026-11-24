@@ -1,5 +1,6 @@
 import csv
 import json
+import shutil
 from pathlib import Path
 
 import click
@@ -9,13 +10,26 @@ from low_dim_exp.abmil.model import ABMIL
 from low_dim_exp.abmil.evaluate import predict
 from low_dim_exp.abmil.train import fit
 from low_dim_exp.cli.config import RunConfig, load_config, save_config
-from low_dim_exp.cli.report import report_run
+from low_dim_exp.cli.report import plot_learning_curve, report_run
+from low_dim_exp.cli.timing import Stopwatch, hardware_info, summarise_training
 from low_dim_exp.datasets.icaird import make_loader, read_index
 from low_dim_exp.datasets.tasks import num_classes
 from low_dim_exp.metrics.metrics import compute_metrics
 from low_dim_exp.cli.paths import embeddings_root, index_csv, run_dir
+from low_dim_exp.device import get_device
 from low_dim_exp.seeds import set_seed
 from low_dim_exp.datasets.tasks import label_names, num_classes
+
+
+def clear_stale_outputs(run: Path) -> None:
+    """Delete what a previous run left in this folder (metrics, predictions, report).
+
+    A newly trained checkpoint makes them wrong, so evaluate and report must rebuild them.
+    """
+    (run / "metrics.json").unlink(missing_ok=True)
+    for predictions in run.glob("predictions_*.csv"):
+        predictions.unlink()
+    shutil.rmtree(run / "report", ignore_errors=True)
 
 
 def train_run(cfg: RunConfig):
@@ -26,45 +40,86 @@ def train_run(cfg: RunConfig):
     train_loader = make_loader(cfg, "train", True)
     valid_loader = make_loader(cfg, "valid", False)
 
-    model = ABMIL(in_dim=cfg.input_dim, attn_dim=cfg.attn_dim, num_classes=num_classes(cfg.task))
+    device = get_device()
+    print(f"device: {device}", flush=True)
+    model = ABMIL(in_dim=cfg.input_dim, attn_dim=cfg.attn_dim,
+                  num_classes=num_classes(cfg.task)).to(device)
     loss_fn = nn.CrossEntropyLoss()
-    optimizer = torch.optim.Adam(model.parameters(), lr=cfg.lr)
+    optimizer = torch.optim.Adam(model.parameters(), lr=cfg.lr)     # after .to(device)
 
-    history = fit(model, train_loader, valid_loader, loss_fn, optimizer, cfg.epochs)
+    with Stopwatch(device) as fit_watch:
+        history = fit(model, train_loader, valid_loader, loss_fn, optimizer, cfg.epochs,
+                      num_classes(cfg.task))
 
     out = run_dir(cfg)
     out.mkdir(parents=True, exist_ok=True)
+    clear_stale_outputs(out)
     save_config(cfg, out / "config.json")
     save_splits(out / "splits.json")
     save_history(history, out / "history.csv")
     torch.save(model.state_dict(), out / "best.pt")
-    
+    # write timing.json
+    timing = {"hardware": hardware_info(device),
+              "train": summarise_training(history, fit_watch.seconds)}
+    (out / "timing.json").write_text(json.dumps(timing, indent=2))
+
+    # plot the learning curves (train/validation loss and auc/accuracy/balanced accuracy)
+    report = out / "report"
+    report.mkdir(exist_ok=True)
+    plot_learning_curve(out, report / "learning_curve.png")
+
     return out
 
-def evaluate_run(run: Path) -> Path:
-    """Score a finished run's best checkpoint on its valid and test slides."""
+def evaluate_run(run: Path, splits: tuple[str, ...] = ("valid",)) -> Path:
+    """Score a finished run's best checkpoint on the named splits (valid by default).
+
+    Results are merged into metrics.json, so scoring test later keeps the valid numbers.
+    """
     cfg = load_config(run / "config.json")
     n_classes = num_classes(cfg.task)
     names = label_names(cfg.task)
 
     model = ABMIL(in_dim=cfg.input_dim, attn_dim=cfg.attn_dim, num_classes=n_classes)
+    # load the saved best model back 
+    # map_location="cpu" loads the tensors via CPU 
     model.load_state_dict(torch.load(run / "best.pt", map_location="cpu"))
+    device = get_device()
+    model.to(device) # moves all the weights to the CPU or GPU
+
+    # one throwaway forward pass, so GPU start-up cost doesn't land on the first slide
+    with torch.no_grad():
+        model.eval()
+        model(torch.zeros(10, cfg.input_dim, device=device))
 
     saved_splits = json.loads((run / "splits.json").read_text())
 
-    all_metrics = {}
-    for split in ("valid", "test"):
+    metrics_path = run / "metrics.json"
+    all_metrics = json.loads(metrics_path.read_text()) if metrics_path.exists() else {}
+    timing_path = run / "timing.json"
+    timing = json.loads(timing_path.read_text()) if timing_path.exists() else {}
+
+    for split in splits:
         loader = make_loader(cfg, split, False)
         # the slides on disk must be exactly the ones the run was trained with
         if [r.slide_id for r in loader.dataset.records] != saved_splits[split]:
             raise RuntimeError(f"{split} slides on disk differ from {run / 'splits.json'}")
 
-        probs, labels, slide_ids = predict(model, loader)
+        model_watch = Stopwatch(device)       # model calls only
+        with Stopwatch(device) as total_watch:    # everything, slide reading included
+            probs, labels, slide_ids = predict(model, loader, model_watch)
         save_predictions(run / f"predictions_{split}.csv", slide_ids, labels, probs, names)
         all_metrics[split] = compute_metrics(probs, labels, n_classes)
 
-    metrics_path = run / "metrics.json"
+        # evaluation times per valid/test split
+        timing[f"inference_{split}"] = {
+            "n_slides": len(labels),
+            "model_seconds": model_watch.seconds, # model calls without disk reads
+            "seconds_per_slide": model_watch.seconds / len(labels),
+            "total_seconds": total_watch.seconds, # whole scoring pass
+        }
+
     metrics_path.write_text(json.dumps(all_metrics, indent=2))
+    timing_path.write_text(json.dumps(timing, indent=2))
     return metrics_path
 
 
@@ -148,16 +203,27 @@ def train(**kwargs):
 @click.option("--run-dir", required=True,
               type=click.Path(exists=True, file_okay=False, path_type=Path),
               help="Folder written by `train`.")
-def evaluate(run_dir):
+@click.option("--splits", multiple=True, type=click.Choice(["valid", "test"]),
+              default=("valid",), show_default=True,
+              help="Which split(s) to score. Name `test` only when you are ready to look at it.")
+def evaluate(run_dir, splits):
     """Score a run's best checkpoint: writes predictions and metrics.json."""
-    click.echo(f"metrics: {evaluate_run(run_dir)}")
+    click.echo(f"metrics: {evaluate_run(run_dir, tuple(splits))}")
 
 
 @click.command()
 @run_options
-def run(**kwargs):
-    """Train, evaluate and report one run (train -> evaluate -> report)."""
-    run_path = train_run(make_config(**kwargs))
-    click.echo(f"trained: {run_path}")
-    click.echo(f"metrics: {evaluate_run(run_path)}")
-    click.echo(f"report:  {report_run(run_path)}")
+@click.option("--seeds", "n_seeds", type=click.IntRange(min=1), default=1, show_default=True,
+              help="How many seeds to run, starting at --seed (5 gives seeds 0-4).")
+def run(n_seeds, **kwargs):
+    """Train, evaluate (valid) and report one run per seed (train -> evaluate -> report)."""
+    first = kwargs.pop("seed")
+    # build every config first, so a bad option fails before any training starts
+    configs = [make_config(seed=seed, **kwargs) for seed in range(first, first + n_seeds)]
+
+    for cfg in configs:
+        click.echo(f"--- seed {cfg.seed} ---")
+        run_path = train_run(cfg)
+        click.echo(f"trained: {run_path}")
+        click.echo(f"metrics: {evaluate_run(run_path)}")
+        click.echo(f"report:  {report_run(run_path)}")

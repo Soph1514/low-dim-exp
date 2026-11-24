@@ -23,38 +23,52 @@ def read_history(run: Path) -> dict[str, list[float]]:
 
 
 def plot_learning_curve(run: Path, out: Path) -> None:
-    """Train/valid loss and valid AUC per epoch, with the best epoch marked."""
+    """Train/valid loss, and valid AUC / accuracy / balanced accuracy, per epoch."""
     h = read_history(run)
     epochs = h["epoch"]
     best = h["is_best"].index(1.0)      # the epoch fit kept (lowest valid loss)
 
-    fig, (ax_loss, ax_auc) = plt.subplots(1, 2, figsize=(10, 4))
+    fig, (ax_loss, ax_val) = plt.subplots(1, 2, figsize=(10, 4))
 
+    # Plot 1 - training and validation loss
     ax_loss.plot(epochs, h["train_loss"], label="train")
     ax_loss.plot(epochs, h["valid_loss"], label="valid")
     ax_loss.set(xlabel="epoch", ylabel="cross-entropy loss", title="Loss")
 
-    ax_auc.plot(epochs, h["valid_auc"], color="tab:green")
-    ax_auc.set(xlabel="epoch", ylabel="AUC", title="Validation AUC")
+    # Plot 2 - Validation metrics
+    # draws one line per metric 
+    for key, label in (("valid_auc", "AUC"),
+                       ("valid_accuracy", "Accuracy"),
+                       ("valid_balanced_accuracy", "Balanced accuracy")):
+        ax_val.plot(epochs, h[key], label=label)
+    ax_val.set(xlabel="epoch", ylabel="score", ylim=(0, 1.02), title="Validation metrics")
 
-    for ax in (ax_loss, ax_auc):
+    for ax in (ax_loss, ax_val):
         ax.axvline(epochs[best], linestyle="--", color="gray", label="best epoch")
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    ax_loss.legend()
+        ax.legend()
 
     fig.tight_layout()
     fig.savefig(out, dpi=150)
     plt.close(fig)
 
+def scored_splits(metrics: dict) -> list[str]:
+    """The splits metrics.json actually holds, in the order valid, test."""
+    return [s for s in ("valid", "test") if s in metrics]
+
+
 def plot_confusion_matrices(run: Path, out: Path) -> None:
-    """Confusion matrix for valid and test: counts and % of each true class."""
+    """Confusion matrix for each scored split: counts and % of each true class."""
     names = label_names(load_config(run / "config.json").task)
     metrics = json.loads((run / "metrics.json").read_text())
+    splits = scored_splits(metrics)
     k = len(names)
 
     side = max(4, 0.8 * k)
-    fig, axes = plt.subplots(1, 2, figsize=(2 * side + 2, side + 1))
-    for ax, split in zip(axes, ("valid", "test")):
+    # squeeze=False keeps axes 2-D even with one split, so axes[0] is always the row
+    fig, axes = plt.subplots(1, len(splits), figsize=(len(splits) * side + 2, side + 1),
+                             squeeze=False)
+    for ax, split in zip(axes[0], splits):
         cm = np.array(metrics[split]["confusion_matrix"])
         totals = cm.sum(axis=1, keepdims=True)
         share = np.divide(cm, totals, out=np.zeros(cm.shape), where=totals > 0)
@@ -92,16 +106,19 @@ def plot_confusion_matrices(run: Path, out: Path) -> None:
 
 
 def plot_per_class_recall(run: Path, out: Path) -> None:
-    """Recall of every class, valid and test side by side."""
+    """Recall of every class, the scored splits side by side."""
     names = label_names(load_config(run / "config.json").task)
     metrics = json.loads((run / "metrics.json").read_text())
+    splits = scored_splits(metrics)
 
     x = np.arange(len(names))
     width = 0.35
     fig, ax = plt.subplots(figsize=(max(5, 1.2 * len(names)), 4))
-    for k, split in enumerate(("valid", "test")):
+    for k, split in enumerate(splits):
         recall = [np.nan if r is None else r for r in metrics[split]["per_class_recall"]]
-        bars = ax.bar(x + (k - 0.5) * (width + 0.05), recall, width, label=split)
+        # centre the group of bars on the tick: one split sits at 0, two at -/+ half a gap
+        offset = (k - (len(splits) - 1) / 2) * (width + 0.05)
+        bars = ax.bar(x + offset, recall, width, label=split)
         ax.bar_label(bars, labels=["–" if np.isnan(r) else f"{r:.2f}" for r in recall])
     ax.set_xticks(x, names, rotation=45, ha="right")
     ax.set(ylim=(0, 1.1), ylabel="recall", title="Per-class recall")
@@ -113,23 +130,25 @@ def plot_per_class_recall(run: Path, out: Path) -> None:
 
 
 def write_metrics_table(run: Path, out: Path) -> None:
-    """Headline numbers for valid and test as a markdown table."""
+    """Headline numbers for each scored split as a markdown table."""
     names = label_names(load_config(run / "config.json").task)
     metrics = json.loads((run / "metrics.json").read_text())
-    valid, test = metrics["valid"], metrics["test"]
+    splits = scored_splits(metrics)
 
     def fmt(v):
         if v is None:
             return "–"
         return f"{v:.3f}" if isinstance(v, float) else str(v)
 
-    lines = ["| metric | valid | test |", "|---|---|---|"]
+    lines = ["| metric | " + " | ".join(splits) + " |",
+             "|---|" + "---|" * len(splits)]
     for key in ("n_slides", "auc", "average_precision", "accuracy",
                 "balanced_accuracy", "sensitivity", "specificity"):
-        if key in valid:                      # binary-only keys are absent otherwise
-            lines.append(f"| {key} | {fmt(valid[key])} | {fmt(test[key])} |")
-    for name, rv, rt in zip(names, valid["per_class_recall"], test["per_class_recall"]):
-        lines.append(f"| recall: {name} | {fmt(rv)} | {fmt(rt)} |")
+        if key in metrics[splits[0]]:         # binary-only keys are absent otherwise
+            lines.append(f"| {key} | " + " | ".join(fmt(metrics[s][key]) for s in splits) + " |")
+    for i, name in enumerate(names):
+        cells = " | ".join(fmt(metrics[s]["per_class_recall"][i]) for s in splits)
+        lines.append(f"| recall: {name} | {cells} |")
     out.write_text("\n".join(lines) + "\n")
 
 
@@ -143,12 +162,13 @@ def read_predictions(path: Path, names: list[str]):
 
 
 def plot_roc_curves(run: Path, out: Path) -> None:
-    """ROC curves for valid and test: malignant for binary, one-vs-rest per class otherwise."""
+    """ROC curves for each scored split: malignant for binary, one-vs-rest per class otherwise."""
     names = label_names(load_config(run / "config.json").task)
     classes = [1] if len(names) == 2 else range(len(names))
+    splits = scored_splits(json.loads((run / "metrics.json").read_text()))
 
-    fig, axes = plt.subplots(1, 2, figsize=(10, 5))
-    for ax, split in zip(axes, ("valid", "test")):
+    fig, axes = plt.subplots(1, len(splits), figsize=(5 * len(splits), 5), squeeze=False)
+    for ax, split in zip(axes[0], splits):
         labels, probs = read_predictions(run / f"predictions_{split}.csv", names)
         drawn = 0
         for c in classes:
