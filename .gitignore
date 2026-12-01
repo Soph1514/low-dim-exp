@@ -19,7 +19,6 @@ dist/
 htmlcov/
 
 # Data and results
-results/
 *.pt
 *.parquet
 *.h5
