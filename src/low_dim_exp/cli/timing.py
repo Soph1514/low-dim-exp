@@ -59,7 +59,7 @@ def summarise_training(history: list[dict], fit_seconds: float) -> dict:
         "epochs": len(history),
         "train_seconds": sum(train), # add up all the training times
         "median_epoch_seconds": median(train), # the first epoch is often slower so take median
-        "compute_seconds": compute, # model work, training without disk reads
+        "compute_seconds": compute, # model work, training without disk reads = {}
         "data_seconds": sum(train) - compute, # time spent reading slides from disk 
         "valid_seconds": sum(row["valid_seconds"] for row in history), # validation set runs over all epochs
     }

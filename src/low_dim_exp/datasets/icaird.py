@@ -6,7 +6,23 @@ from low_dim_exp.datasets.tasks import label_index
 from torch.utils.data import Dataset, DataLoader
 from low_dim_exp.cli.config import RunConfig
 from low_dim_exp.cli.paths import embeddings_root, index_csv
+from functools import lru_cache
 
+@lru_cache(maxsize=None)
+def load_split(index: Path, root: Path, split: str, encoder: str):
+    """Read every slide of a split into RAM (float32), once per process.
+
+    Later calls with the same arguments, e.g. the next seed of `run --seeds 5` or evaluate
+    after train, get the same tensors back without touching the disk. The tensors are
+    shared by every caller, so never modify them in place.
+    """
+    records = read_index(index, split, root)
+    features, coords = [], []
+    for record in records:
+        f, c = read_slide(root, record.slide_id, encoder)
+        features.append(f)
+        coords.append(c)
+    return tuple(records), tuple(features), tuple(coords)
 
 def read_slide(root: Path, slide_id: str, encoder: str) -> tuple[torch.Tensor, torch.Tensor]:
     """Load one slide's embeddings (n_patches, d) and patch coords (n_patches, 2)."""
@@ -49,28 +65,31 @@ def load_bag(root: Path, record: SlideRecord, encoder: str, task: str) -> Bag:
     return Bag(slide_id=record.slide_id, features=features, label=label, coords=coords)
 
 def make_loader(cfg: RunConfig, split: str, shuffle) -> DataLoader:
+    """A loader over one split. The first call per split reads it from disk; later calls reuse it."""
     root = embeddings_root()
-    records = read_index(index_csv(), split, root)
+    # load the whole split into RAM (cached)
+    records, features, coords = load_split(index_csv(), root, split, cfg.encoder)
 
-    if not records: 
+    if not records:
         raise ValueError(f"no slides found for split {split!r} under {root}")
-    ds = IcairdDataset(embeddings_root(), records, cfg.encoder, cfg.task)
-    loader = DataLoader(ds, batch_size=None, shuffle=shuffle)
-
-    return loader
-
+    
+    ds = IcairdDataset(records, features, coords, cfg.task)
+    return DataLoader(ds, batch_size=None, shuffle=shuffle)
 
 class IcairdDataset(Dataset):
-    """One bag per slide, loaded from disk."""
+    """One bag per slide, served from features already loaded into RAM by `load_split`."""
 
-    def __init__(self, root: Path, records: list[SlideRecord], encoder: str, task: str):
-        self.root = root
+    def __init__(self, records, features, coords, task: str):
         self.records = records
-        self.encoder = encoder
-        self.task = task
+        self.features = features
+        self.coords = coords
+        self.labels = [label_index(task, r.category, r.subcategory) for r in records]
 
     def __len__(self) -> int:
         return len(self.records)
 
+    # get a bag of patches per slides each with labels and coordinates, reads from RAM
     def __getitem__(self, i: int) -> Bag:
-        return load_bag(self.root, self.records[i], self.encoder, self.task)
+        return Bag(slide_id=self.records[i].slide_id, features=self.features[i],
+                   label=self.labels[i], coords=self.coords[i])
+    

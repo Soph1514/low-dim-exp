@@ -12,7 +12,7 @@ from low_dim_exp.abmil.train import fit
 from low_dim_exp.cli.config import RunConfig, load_config, save_config
 from low_dim_exp.cli.report import plot_learning_curve, report_run
 from low_dim_exp.cli.timing import Stopwatch, hardware_info, summarise_training
-from low_dim_exp.datasets.icaird import make_loader, read_index
+from low_dim_exp.datasets.icaird import load_split, make_loader, read_index
 from low_dim_exp.datasets.tasks import num_classes
 from low_dim_exp.metrics.metrics import compute_metrics
 from low_dim_exp.cli.paths import embeddings_root, index_csv, run_dir
@@ -37,8 +37,15 @@ def train_run(cfg: RunConfig):
     Returns the run folder.
     """
     set_seed(cfg.seed)
-    train_loader = make_loader(cfg, "train", True)
-    valid_loader = make_loader(cfg, "valid", False)
+    
+    # load train and valid into RAM: from disk the first time in this process, from the cache after
+    misses_before = load_split.cache_info().misses
+    with Stopwatch() as load_watch:
+        train_loader = make_loader(cfg, "train", True)
+        valid_loader = make_loader(cfg, "valid", False)
+    read_from_disk = load_split.cache_info().misses - misses_before    # should be 2 for the first seed, 0 after
+    print(f"loaded train+valid in {load_watch.seconds:.1f} s "
+          f"({read_from_disk} split(s) read from disk)", flush=True)
 
     device = get_device()
     print(f"device: {device}", flush=True)
@@ -60,6 +67,7 @@ def train_run(cfg: RunConfig):
     torch.save(model.state_dict(), out / "best.pt")
     # write timing.json
     timing = {"hardware": hardware_info(device),
+              "load": {"seconds": load_watch.seconds, "splits_read_from_disk": read_from_disk},
               "train": summarise_training(history, fit_watch.seconds)}
     (out / "timing.json").write_text(json.dumps(timing, indent=2))
 
