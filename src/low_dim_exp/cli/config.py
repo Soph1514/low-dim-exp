@@ -15,13 +15,16 @@ class RunConfig:
     epochs: int = 50
     lr: float = 1e-4
     attn_dim: int = 128
-    dim: int | str | None = None 
+    dim: int | str | None = None
+    patience: int = 20          # early stopping; 0 = train for all epochs (CLAM uses 20)
 
     def __post_init__(self):
         if self.projection == "pca" and self.dim is None:
             raise ValueError("projection 'pca' needs --dim")
         if self.projection == "none" and self.dim is not None:
             raise ValueError("--dim only makes sense with a projection")
+        if self.patience < 0:
+            raise ValueError("--patience must be 0 (off) or a positive number of epochs")
         if self.task not in ("binary", "4class", "9class"):
             raise ValueError(f"unknown task {self.task!r}, expected binary, 4class or 9class")
 

@@ -56,7 +56,7 @@ def train_run(cfg: RunConfig):
 
     with Stopwatch(device) as fit_watch:
         history = fit(model, train_loader, valid_loader, loss_fn, optimizer, cfg.epochs,
-                      num_classes(cfg.task))
+                      num_classes(cfg.task), cfg.patience)
 
     out = run_dir(cfg)
     out.mkdir(parents=True, exist_ok=True)
@@ -179,7 +179,10 @@ def run_options(func):
                      default="binary", show_default=True),
         click.option("--encoder", default="uni", show_default=True),
         click.option("--seed", type=int, default=0, show_default=True),
-        click.option("--epochs", type=int, default=50, show_default=True),
+        click.option("--epochs", type=int, default=50, show_default=True,
+                     help="Maximum number of epochs."),
+        click.option("--patience", type=int, default=20, show_default=True,
+                     help="Stop after this many epochs without a lower validation loss (0 = off)."),
         click.option("--lr", type=float, default=1e-4, show_default=True),
         click.option("--attn-dim", type=int, default=128, show_default=True),
         click.option("--projection", type=click.Choice(["none", "pca"]),

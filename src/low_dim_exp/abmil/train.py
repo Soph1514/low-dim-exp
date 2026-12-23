@@ -49,11 +49,17 @@ def fit(
     optimizer: torch.optim.Optimizer,
     epochs: int,
     num_classes: int,
+    patience: int = 0,
 ) -> list[dict]:
-    """Train for `epochs`, track valid loss and AUC, and restore the best epoch's weights."""
-    best_loss = float("inf")   
+    """Train for up to `epochs`, track validation metrics, and restore the best epoch's weights.
+
+    stop once the validation loss has not decreased from its
+    lowest value for `patience` epochs in a row.
+    """
+    best_loss = float("inf")
     best_state = None
     history = []
+    epochs_without_improvement = 0
 
     device = next(model.parameters()).device
 
@@ -88,11 +94,20 @@ def fit(
             f"bal acc {valid['balanced_accuracy']:.3f}",
             flush=True,
         )
+        # any decrease counts as an improvement
         if valid_loss < best_loss:
             best_loss = valid_loss
             best_epoch = epoch
-            # deepcopy model weights 
+            # deepcopy model weights
             best_state = copy.deepcopy(model.state_dict())
+            epochs_without_improvement = 0
+        else:
+            epochs_without_improvement += 1
+
+        if patience > 0 and epochs_without_improvement >= patience:
+            print(f"early stopping at epoch {epoch}: no improvement for {patience} epochs "
+                  f"(best epoch {best_epoch})", flush=True)
+            break
 
     if best_state is None:
         raise RuntimeError("no epoch had a finite valid loss (epochs=0 or the loss was NaN)")
