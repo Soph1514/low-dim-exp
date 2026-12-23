@@ -8,17 +8,17 @@ from low_dim_exp.cli.config import RunConfig
 from low_dim_exp.cli.paths import embeddings_root, index_csv
 from functools import lru_cache
 
-@lru_cache(maxsize=None)
+@lru_cache(maxsize=None) # remove the disk -> RAM for every epoch
 def load_split(index: Path, root: Path, split: str, encoder: str):
     """Read every slide of a split into RAM (float32), once per process.
 
-    Later calls with the same arguments, e.g. the next seed of `run --seeds 5` or evaluate
-    after train, get the same tensors back without touching the disk. The tensors are
-    shared by every caller, so never modify them in place.
+    Caching allows to return the stored tuples instantly for any later call
+    with the same arguments/
     """
     records = read_index(index, split, root)
     features, coords = [], []
     for record in records:
+        # zarr -> float32 tensor 
         f, c = read_slide(root, record.slide_id, encoder)
         features.append(f)
         coords.append(c)
@@ -57,7 +57,7 @@ def read_index(index_csv: Path, split: str, root: Path | None = None) -> list[Sl
             records.append(SlideRecord(slide_id, row["category"], row["subcategory"]))
     return records
 
-
+# old - used to compare disk reads vs ram
 def load_bag(root: Path, record: SlideRecord, encoder: str, task: str) -> Bag:
     """Load one slide as a labelled Bag for the given encoder and task."""
     features, coords = read_slide(root, record.slide_id, encoder)
@@ -72,8 +72,10 @@ def make_loader(cfg: RunConfig, split: str, shuffle) -> DataLoader:
 
     if not records:
         raise ValueError(f"no slides found for split {split!r} under {root}")
-    
+
+    # wrap cached tuples into a Python object, ds[i] returns a Bag
     ds = IcairdDataset(records, features, coords, cfg.task)
+    # turns the dataset into something you can looped over 
     return DataLoader(ds, batch_size=None, shuffle=shuffle)
 
 class IcairdDataset(Dataset):
@@ -83,6 +85,7 @@ class IcairdDataset(Dataset):
         self.records = records
         self.features = features
         self.coords = coords
+        # convert string labels to integers 
         self.labels = [label_index(task, r.category, r.subcategory) for r in records]
 
     def __len__(self) -> int:

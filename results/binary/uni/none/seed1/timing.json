@@ -6,19 +6,23 @@
     "platform": "Linux-5.14.0-427.24.1.el9_4.x86_64-x86_64-with-glibc2.34",
     "gpu": "NVIDIA L40S"
   },
+  "load": {
+    "seconds": 0.0005399268120527267,
+    "splits_read_from_disk": 0
+  },
   "train": {
-    "fit_seconds": 1340.8675882779062,
+    "fit_seconds": 146.809830352664,
     "epochs": 50,
-    "train_seconds": 932.8710468485951,
-    "median_epoch_seconds": 18.51339667662978,
-    "compute_seconds": 145.45139029622078,
-    "data_seconds": 787.4196565523744,
-    "valid_seconds": 407.38590904697776
+    "train_seconds": 120.85854575410485,
+    "median_epoch_seconds": 2.3888344010338187,
+    "compute_seconds": 116.62889705225825,
+    "data_seconds": 4.2296487018466,
+    "valid_seconds": 25.394772278144956
   },
   "inference_valid": {
     "n_slides": 574,
-    "model_seconds": 0.6266840845346451,
-    "seconds_per_slide": 0.0010917841193983364,
-    "total_seconds": 7.857357211410999
+    "model_seconds": 0.5116676352918148,
+    "seconds_per_slide": 0.0008914070301251129,
+    "total_seconds": 0.5712826959788799
   }
 }
