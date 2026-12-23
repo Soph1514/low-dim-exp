@@ -17,12 +17,18 @@ class RunConfig:
     attn_dim: int = 128
     dim: int | str | None = None
     patience: int = 20          # early stopping; 0 = train for all epochs (CLAM uses 20)
+    weight_decay: float = 1e-5  # L2 penalty in Adam (CLAM: 1e-5)
+    dropout: float = 0.25       # in the attention branches (CLAM: 0.25)
 
     def __post_init__(self):
         if self.projection == "pca" and self.dim is None:
             raise ValueError("projection 'pca' needs --dim")
         if self.projection == "none" and self.dim is not None:
             raise ValueError("--dim only makes sense with a projection")
+        if not 0 <= self.dropout < 1:
+            raise ValueError("--dropout must be in [0, 1)")
+        if self.weight_decay < 0:
+            raise ValueError("--weight-decay must be 0 or positive")
         if self.patience < 0:
             raise ValueError("--patience must be 0 (off) or a positive number of epochs")
         if self.task not in ("binary", "4class", "9class"):

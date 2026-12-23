@@ -50,9 +50,10 @@ def train_run(cfg: RunConfig):
     device = get_device()
     print(f"device: {device}", flush=True)
     model = ABMIL(in_dim=cfg.input_dim, attn_dim=cfg.attn_dim,
-                  num_classes=num_classes(cfg.task)).to(device)
+                  num_classes=num_classes(cfg.task), dropout=cfg.dropout).to(device)
     loss_fn = nn.CrossEntropyLoss()
-    optimizer = torch.optim.Adam(model.parameters(), lr=cfg.lr)     # after .to(device)
+    # Adam with L2 weight decay, as in CLAM (after .to(device))
+    optimizer = torch.optim.Adam(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
 
     with Stopwatch(device) as fit_watch:
         history = fit(model, train_loader, valid_loader, loss_fn, optimizer, cfg.epochs,
@@ -87,7 +88,8 @@ def evaluate_run(run: Path, splits: tuple[str, ...] = ("valid",)) -> Path:
     n_classes = num_classes(cfg.task)
     names = label_names(cfg.task)
 
-    model = ABMIL(in_dim=cfg.input_dim, attn_dim=cfg.attn_dim, num_classes=n_classes)
+    model = ABMIL(in_dim=cfg.input_dim, attn_dim=cfg.attn_dim, num_classes=n_classes,
+                  dropout=cfg.dropout)    # dropout is off in eval mode anyway
     # load the saved best model back 
     # map_location="cpu" loads the tensors via CPU 
     model.load_state_dict(torch.load(run / "best.pt", map_location="cpu"))
@@ -185,6 +187,10 @@ def run_options(func):
                      help="Stop after this many epochs without a lower validation loss (0 = off)."),
         click.option("--lr", type=float, default=1e-4, show_default=True),
         click.option("--attn-dim", type=int, default=128, show_default=True),
+        click.option("--weight-decay", type=float, default=1e-5, show_default=True,
+                     help="L2 weight decay in Adam."),
+        click.option("--dropout", type=float, default=0.25, show_default=True,
+                     help="Dropout in the attention branches (0 = off)."),
         click.option("--projection", type=click.Choice(["none", "pca"]),
                      default="none", show_default=True),
         click.option("--dim", default=None, callback=parse_dim,

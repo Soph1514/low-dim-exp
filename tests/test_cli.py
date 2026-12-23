@@ -12,10 +12,12 @@ def test_train_passes_options_to_the_config(monkeypatch, tmp_path):
     monkeypatch.setattr(
         "low_dim_exp.cli.pipeline.train_run", lambda cfg: configs.append(cfg) or tmp_path
     )
-    result = invoke("train", "--task", "4class", "--seed", "3", "--epochs", "5", "--lr", "0.001")
+    result = invoke("train", "--task", "4class", "--seed", "3", "--epochs", "5", "--lr", "0.001",
+                    "--weight-decay", "0", "--dropout", "0.1", "--patience", "7")
     assert result.exit_code == 0, result.output
     cfg = configs[0]
     assert (cfg.task, cfg.seed, cfg.epochs, cfg.lr) == ("4class", 3, 5, 0.001)
+    assert (cfg.weight_decay, cfg.dropout, cfg.patience) == (0.0, 0.1, 7)
     assert cfg.projection == "none" and cfg.dim is None
 
 
