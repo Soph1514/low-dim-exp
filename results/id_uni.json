@@ -1,0 +1,82 @@
+{
+  "encoder": "uni",
+  "split": "train",
+  "n_requested": 10000,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "scikit_dimension": "0.3.7",
+  "primary": "uniform sample, MLE, mean over seeds",
+  "id": 25,
+  "summary": {
+    "uniform": {
+      "mle": {
+        "mean": 24.597699177661813,
+        "std": 0.11197742398259806
+      },
+      "twonn": {
+        "mean": 22.78255416674572,
+        "std": 0.2841844573568306
+      }
+    },
+    "per_slide": {
+      "mle": {
+        "mean": 29.368299297363123,
+        "std": 0.10299696164155213
+      },
+      "twonn": {
+        "mean": 24.900471179786386,
+        "std": 0.562762129298889
+      }
+    }
+  },
+  "runs": [
+    {
+      "seed": 0,
+      "estimates": {
+        "uniform": {
+          "n_patches": 10000,
+          "mle": 24.688056351758547,
+          "twonn": 23.041546126218574
+        },
+        "per_slide": {
+          "n_patches": 10000,
+          "mle": 29.383352941112534,
+          "twonn": 25.353006506407628
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "estimates": {
+        "uniform": {
+          "n_patches": 10000,
+          "mle": 24.472422967061195,
+          "twonn": 22.827566580788805
+        },
+        "per_slide": {
+          "n_patches": 10000,
+          "mle": 29.462941037016858,
+          "twonn": 25.078072366218937
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "estimates": {
+        "uniform": {
+          "n_patches": 10000,
+          "mle": 24.632618214165692,
+          "twonn": 22.47854979322978
+        },
+        "per_slide": {
+          "n_patches": 10000,
+          "mle": 29.258603913959977,
+          "twonn": 24.27033466673259
+        }
+      }
+    }
+  ]
+}
