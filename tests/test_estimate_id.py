@@ -33,22 +33,47 @@ def env(tmp_path, monkeypatch):
     return tmp_path
 
 
-def test_estimate_id_writes_both_samples_and_the_rounded_mle(env, monkeypatch):
-    sizes = []
-    def fake_estimators(sample):
-        sizes.append(len(sample))
-        return {"mle": 12.6, "twonn": 13.1}
-    monkeypatch.setattr("low_dim_exp.cli.estimate_id.run_estimators", fake_estimators)
+def fake_estimator_values(monkeypatch, mles):
+    """Replace the estimators: call number i returns MLE mles[i] and TwoNN mles[i] + 1."""
+    calls = []
+    def fake(sample):
+        value = mles[len(calls)]
+        calls.append(len(sample))
+        return {"mle": value, "twonn": value + 1}
+    monkeypatch.setattr("low_dim_exp.cli.estimate_id.run_estimators", fake)
+    return calls
+
+
+def test_estimate_id_one_seed_writes_both_samples_and_the_rounded_mle(env, monkeypatch):
+    sizes = fake_estimator_values(monkeypatch, [12.6, 20.0])      # uniform, then per-slide
 
     result = CliRunner().invoke(cli, ["estimate-id", "--n-samples", "100", "--seed", "4"])
     assert result.exit_code == 0, result.output
 
     saved = json.loads((env / "results" / "id_uni.json").read_text())
-    assert saved["id"] == 13                                    # round(12.6)
-    assert (saved["encoder"], saved["split"], saved["seed"], saved["n_requested"]) == ("uni", "train", 4, 100)
-    assert set(saved["estimates"]) == {"uniform", "per_slide"}
-    assert saved["estimates"]["uniform"] == {"n_patches": 100, "mle": 12.6, "twonn": 13.1}
-    assert sizes[0] == 100 and sizes[1] <= 100                  # per-slide: quota 34 -> 34 + 34 + 34, trimmed to 100
+    assert saved["id"] == 13                                       # round(12.6)
+    assert (saved["encoder"], saved["split"], saved["seeds"], saved["n_requested"]) == ("uni", "train", [4], 100)
+    assert saved["runs"][0]["seed"] == 4
+    assert saved["runs"][0]["estimates"]["uniform"] == {"n_patches": 100, "mle": 12.6, "twonn": 13.6}
+    assert saved["summary"]["uniform"]["mle"] == {"mean": 12.6, "std": None}   # one seed: no spread
+    assert sizes == [100, 100]                                     # per-slide quota 34 -> 102, trimmed to 100
+
+
+def test_estimate_id_several_seeds_summarises_mean_and_spread(env, monkeypatch):
+    # call order: seed 0 uniform, seed 0 per-slide, seed 1 uniform, seed 1 per-slide
+    fake_estimator_values(monkeypatch, [10.0, 20.0, 12.0, 24.0])
+
+    result = CliRunner().invoke(cli, ["estimate-id", "--n-samples", "100", "--seed", "0", "--seeds", "2"])
+    assert result.exit_code == 0, result.output
+
+    saved = json.loads((env / "results" / "id_uni.json").read_text())
+    assert saved["seeds"] == [0, 1]
+    assert [run["seed"] for run in saved["runs"]] == [0, 1]
+    uniform = saved["summary"]["uniform"]["mle"]
+    assert uniform["mean"] == 11.0 and uniform["std"] == pytest.approx(2 ** 0.5)
+    assert saved["summary"]["per_slide"]["mle"]["mean"] == 22.0
+    assert saved["summary"]["uniform"]["twonn"]["mean"] == 12.0
+    assert saved["id"] == 11                                       # round(mean uniform MLE)
 
 
 def test_estimate_id_rejects_an_unknown_encoder(env):
