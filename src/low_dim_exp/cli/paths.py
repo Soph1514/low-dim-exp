@@ -24,6 +24,10 @@ def results_root() -> Path:
         raise RuntimeError("RESULTS_ROOT is not set. Add it to .env")
     return Path(value)
 
+def pca_path(encoder: str) -> Path:
+    """The PCA written by `fit-pca`, shared by every PCA dimension."""
+    return results_root() / f"pca_{encoder}.pt"
+
 def run_dir(cfg: RunConfig) -> Path:
     """Folder holding every output of one run."""
     if cfg.projection == "none":

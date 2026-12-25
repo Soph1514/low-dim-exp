@@ -8,7 +8,7 @@ import zarr
 from low_dim_exp.datasets.icaird import read_index, read_slide
 
 
-def _patch_counts(root: Path, records, encoder: str) -> list[int]:
+def patch_counts(root: Path, records, encoder: str) -> list[int]:
     """Patches per slide. Only the array shape is read, not the data."""
     return [
         zarr.open_group(root / f"{r.slide_id}.embeddings.zarr", mode="r")[f"features/{encoder}"].shape[0]
@@ -23,7 +23,7 @@ def sample_uniform(index: Path, root: Path, encoder: str = "uni", n_total: int =
     Every patch has the same chance, so big slides contribute more. This matches the data PCA is fitted on.
     """
     records = read_index(index, split, root)
-    sizes = _patch_counts(root, records, encoder)
+    sizes = patch_counts(root, records, encoder)
     # slide i owns the global patch numbers offsets[i] .. offsets[i+1] - 1
     offsets = np.concatenate([[0], np.cumsum(sizes)])
     total = int(offsets[-1])

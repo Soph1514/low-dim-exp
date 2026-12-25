@@ -25,4 +25,5 @@ htmlcov/
 
 dev-data/
 *.zarr/
+*.log
 

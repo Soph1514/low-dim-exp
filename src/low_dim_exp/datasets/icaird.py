@@ -5,21 +5,29 @@ from low_dim_exp.datasets.base import Bag
 from low_dim_exp.datasets.tasks import label_index
 from torch.utils.data import Dataset, DataLoader
 from low_dim_exp.cli.config import RunConfig
-from low_dim_exp.cli.paths import embeddings_root, index_csv
+from low_dim_exp.cli.paths import embeddings_root, index_csv, pca_path
+from low_dim_exp.projectors.pca import PCA
 from functools import lru_cache
 
 @lru_cache(maxsize=None) # remove the disk -> RAM for every epoch
-def load_split(index: Path, root: Path, split: str, encoder: str):
+def load_split(index: Path, root: Path, split: str, encoder: str,
+               pca_file: Path | None = None, k: int | None = None):
     """Read every slide of a split into RAM (float32), once per process.
 
     Caching allows to return the stored tuples instantly for any later call
     with the same arguments/
+
+    With a pca_file, each slide is projected to k dimensions as soon as it is read, so only
+    the small version stays in RAM.
     """
     records = read_index(index, split, root)
+    pca = PCA.load(pca_file) if pca_file is not None else None
     features, coords = [], []
     for record in records:
         # zarr -> float32 tensor 
         f, c = read_slide(root, record.slide_id, encoder)
+        if pca is not None:
+            f = pca.transform(f, k)     # (n_patches, 1024) -> (n_patches, k)
         features.append(f)
         coords.append(c)
     return tuple(records), tuple(features), tuple(coords)
@@ -68,7 +76,14 @@ def make_loader(cfg: RunConfig, split: str, shuffle) -> DataLoader:
     """A loader over one split. The first call per split reads it from disk; later calls reuse it."""
     root = embeddings_root()
     # load the whole split into RAM (cached)
-    records, features, coords = load_split(index_csv(), root, split, cfg.encoder)
+    if cfg.projection == "pca":
+        pca_file = pca_path(cfg.encoder)
+        if not pca_file.exists():
+            raise FileNotFoundError(f"{pca_file} not found, run `low-dim-exp fit-pca` first")
+        records, features, coords = load_split(index_csv(), root, split, cfg.encoder,
+                                               pca_file, cfg.input_dim)
+    else:
+        records, features, coords = load_split(index_csv(), root, split, cfg.encoder)
 
     if not records:
         raise ValueError(f"no slides found for split {split!r} under {root}")

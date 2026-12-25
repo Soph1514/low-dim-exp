@@ -8,6 +8,7 @@ import zarr
 from low_dim_exp.cli.config import RunConfig
 from low_dim_exp.datasets import icaird
 from low_dim_exp.datasets.icaird import load_bag, load_split, make_loader, read_index
+from low_dim_exp.projectors.pca import PCA
 
 
 def make_slide(root, slide_id, n=5, d=8, fill=1.0):
@@ -124,3 +125,45 @@ def test_a_different_index_is_not_served_from_the_cache(tmp_path, monkeypatch):
     write_index(subset, [("A.ome.tiff", "malignant", "cgin", "train")])
     monkeypatch.setenv("INDEX_CSV", str(subset))
     assert len(make_loader(RunConfig(), "train", shuffle=False).dataset) == 1
+
+
+def save_pca(tmp_path, monkeypatch, d=8):
+    """A PCA file with a random mean and random right-angled directions, where the loader looks for it."""
+    monkeypatch.setenv("RESULTS_ROOT", str(tmp_path / "results"))
+    generator = torch.Generator().manual_seed(0)
+    directions = torch.linalg.qr(torch.randn(d, d, generator=generator)).Q
+    pca = PCA(torch.randn(d, generator=generator), directions, torch.ones(d), 100)
+    pca.save(tmp_path / "results" / "pca_uni.pt")
+    return pca
+
+
+@pytest.mark.parametrize("split", ["train", "valid"])
+def test_pca_loader_projects_every_slide(tmp_path, monkeypatch, split):
+    three_slides(tmp_path, monkeypatch)
+    pca = save_pca(tmp_path, monkeypatch)
+    plain = make_loader(RunConfig(), split, shuffle=False)
+    projected = make_loader(RunConfig(projection="pca", dim=3), split, shuffle=False)
+
+    assert len(projected) == len(plain) > 0
+    for small, full in zip(projected, plain):
+        assert small.features.shape == (len(full.features), 3)
+        assert small.features.dtype == torch.float32
+        assert torch.allclose(small.features, (full.features - pca.mean) @ pca.components[:, :3])
+        assert (small.slide_id, small.label) == (full.slide_id, full.label)
+        assert torch.equal(small.coords, full.coords)       # same patches, same order
+
+
+def test_each_pca_dimension_has_its_own_cache_entry(tmp_path, monkeypatch):
+    three_slides(tmp_path, monkeypatch)
+    save_pca(tmp_path, monkeypatch)
+    for cfg, width in [(RunConfig(), 8), (RunConfig(projection="pca", dim=2), 2),
+                       (RunConfig(projection="pca", dim=5), 5), (RunConfig(projection="pca", dim=2, seed=1), 2)]:
+        assert next(iter(make_loader(cfg, "train", shuffle=False))).features.shape[1] == width
+    assert load_split.cache_info().misses == 3              # seed 1 reuses the dim-2 slides
+
+
+def test_pca_run_without_a_fitted_pca_says_what_to_do(tmp_path, monkeypatch):
+    three_slides(tmp_path, monkeypatch)
+    monkeypatch.setenv("RESULTS_ROOT", str(tmp_path / "results"))
+    with pytest.raises(FileNotFoundError, match="fit-pca"):
+        make_loader(RunConfig(projection="pca", dim=3), "train", shuffle=False)
