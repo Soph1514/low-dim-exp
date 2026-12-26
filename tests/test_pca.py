@@ -59,6 +59,16 @@ def test_dims_for_picks_the_smallest_dimension():
     assert [fitted.dims_for(s) for s in (0.5, 0.6, 0.75, 0.8, 1.0)] == [1, 2, 2, 3, 4]
 
 
+@pytest.mark.parametrize("variances, expected", [
+    ([3.0, 3.0, 3.0, 3.0], 4.0),        # spread equally: every component counts
+    ([5.0, 0.0, 0.0, 0.0], 1.0),        # all in one component
+    ([2.0, 1.0, 1.0, 0.0], 16 / 6),
+])
+def test_participation_ratio(variances, expected):
+    fitted = PCA(torch.zeros(4), torch.eye(4), torch.tensor(variances), 10)
+    assert fitted.participation_ratio() == pytest.approx(expected)
+
+
 def test_save_and_load_round_trip(patches, tmp_path):
     fitted = fit_pca(patches.numpy())
     fitted.save(tmp_path / "pca.pt")
@@ -89,6 +99,7 @@ def test_fit_pca_command_uses_only_train_slides(slides, tmp_path, monkeypatch):
     assert torch.allclose(saved.mean, torch.cat(slides[:2]).mean(dim=0), atol=1e-4)
     summary = json.loads((tmp_path / "results" / "pca_uni.json").read_text())
     assert (summary["n_slides"], summary["n_patches"]) == (2, 47)
+    assert summary["participation_ratio"] == pytest.approx(saved.participation_ratio())
     assert len(summary["explained_variance"]) == 47                 # never more components than patches
     with pytest.raises(ValueError, match="between 1 and 47"):
         saved.transform(slides[0], 48)

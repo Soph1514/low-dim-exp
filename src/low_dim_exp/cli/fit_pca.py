@@ -54,6 +54,7 @@ def fit_pca_run(encoder: str) -> Path:
         "fit_seconds": fit_watch.seconds,
         # minimum components needed to retain 90%, 95%, 99% of variance
         "dims_for_variance": {str(share): fitted.dims_for(share) for share in (0.90, 0.95, 0.99)},
+        "participation_ratio": fitted.participation_ratio(),
         "explained_variance": fitted.explained_variance().tolist(),     # entry k-1 = first k components
     }
     path.with_suffix(".json").write_text(json.dumps(summary, indent=2))
@@ -69,4 +70,5 @@ def fit_pca(encoder):
     click.echo(f"loaded in {summary['load_seconds']:.0f} s, fitted in {summary['fit_seconds']:.1f} s")
     for share, dims in summary["dims_for_variance"].items():
         click.echo(f"{float(share):.0%} of the variance: {dims} components")
+    click.echo(f"participation ratio: {summary['participation_ratio']:.1f}")
     click.echo(f"saved {path}")

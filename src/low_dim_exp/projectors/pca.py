@@ -33,6 +33,14 @@ class PCA:
         """Smallest number of components that keeps at least this share of the variance."""
         return int((self.explained_variance() < share).sum()) + 1
 
+    def participation_ratio(self) -> float:
+        """Global effective dimension.
+
+        d if every component has the same variance, 1 if one component has all of it.
+        """
+        variances = self.variances.double()
+        return float(variances.sum() ** 2 / variances.square().sum())
+
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         torch.save({"mean": self.mean, "components": self.components,
