@@ -1,0 +1,27 @@
+{
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.14.1+cu126",
+    "cpu_count": 168,
+    "platform": "Linux-5.14.0-427.24.1.el9_4.x86_64-x86_64-with-glibc2.34"
+  },
+  "load": {
+    "seconds": 93.04958132654428,
+    "splits_read_from_disk": 2
+  },
+  "train": {
+    "fit_seconds": 263.5178637765348,
+    "epochs": 25,
+    "train_seconds": 243.5193346850574,
+    "median_epoch_seconds": 9.70523077622056,
+    "compute_seconds": 242.83470269292593,
+    "data_seconds": 0.6846319921314716,
+    "valid_seconds": 19.843957263976336
+  },
+  "inference_valid": {
+    "n_slides": 574,
+    "model_seconds": 0.884324423968792,
+    "seconds_per_slide": 0.0015406348849630522,
+    "total_seconds": 0.8978499844670296
+  }
+}

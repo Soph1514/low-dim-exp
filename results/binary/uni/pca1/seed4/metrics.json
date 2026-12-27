@@ -1,0 +1,25 @@
+{
+  "valid": {
+    "n_slides": 574,
+    "auc": 0.3897772541098581,
+    "accuracy": 0.7926829268292683,
+    "balanced_accuracy": 0.49781181619256015,
+    "per_class_recall": [
+      0.9956236323851203,
+      0.0
+    ],
+    "confusion_matrix": [
+      [
+        455,
+        2
+      ],
+      [
+        117,
+        0
+      ]
+    ],
+    "specificity": 0.9956236323851203,
+    "sensitivity": 0.0,
+    "average_precision": 0.1579243934558618
+  }
+}
