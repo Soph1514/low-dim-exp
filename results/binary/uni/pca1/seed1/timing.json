@@ -6,22 +6,22 @@
     "platform": "Linux-5.14.0-427.24.1.el9_4.x86_64-x86_64-with-glibc2.34"
   },
   "load": {
-    "seconds": 0.00040020421147346497,
+    "seconds": 0.000377509742975235,
     "splits_read_from_disk": 0
   },
   "train": {
-    "fit_seconds": 1499.8090907260776,
-    "epochs": 200,
-    "train_seconds": 1439.4990332946181,
-    "median_epoch_seconds": 7.158508315682411,
-    "compute_seconds": 1434.4205812215805,
-    "data_seconds": 5.078452073037624,
-    "valid_seconds": 59.00810434669256
+    "fit_seconds": 5241.712649475783,
+    "epochs": 500,
+    "train_seconds": 5021.027607701719,
+    "median_epoch_seconds": 8.604654386639595,
+    "compute_seconds": 5007.37882951647,
+    "data_seconds": 13.648778185248375,
+    "valid_seconds": 217.3474907502532
   },
   "inference_valid": {
     "n_slides": 574,
-    "model_seconds": 0.2651682682335377,
-    "seconds_per_slide": 0.00046196562410023986,
-    "total_seconds": 0.27682195231318474
+    "model_seconds": 0.4198433421552181,
+    "seconds_per_slide": 0.0007314343939986379,
+    "total_seconds": 0.43287529051303864
   }
 }
