@@ -1,0 +1,28 @@
+{
+  "hardware": {
+    "device": "cuda",
+    "torch": "2.14.1+cu126",
+    "cpu_count": 168,
+    "platform": "Linux-5.14.0-427.24.1.el9_4.x86_64-x86_64-with-glibc2.34",
+    "gpu": "NVIDIA L40S"
+  },
+  "load": {
+    "seconds": 0.000605675159022212,
+    "splits_read_from_disk": 0
+  },
+  "train": {
+    "fit_seconds": 74.74263271596283,
+    "epochs": 32,
+    "train_seconds": 67.18079931568354,
+    "median_epoch_seconds": 2.0987959370249882,
+    "compute_seconds": 64.51344394497573,
+    "data_seconds": 2.66735537070781,
+    "valid_seconds": 7.1992094533052295
+  },
+  "inference_valid": {
+    "n_slides": 574,
+    "model_seconds": 0.20013405731879175,
+    "seconds_per_slide": 0.00034866560508500305,
+    "total_seconds": 0.25784513913095
+  }
+}
