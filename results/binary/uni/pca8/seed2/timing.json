@@ -1,27 +1,28 @@
 {
   "hardware": {
-    "device": "cpu",
+    "device": "cuda",
     "torch": "2.14.1+cu126",
     "cpu_count": 168,
-    "platform": "Linux-5.14.0-427.24.1.el9_4.x86_64-x86_64-with-glibc2.34"
+    "platform": "Linux-5.14.0-427.24.1.el9_4.x86_64-x86_64-with-glibc2.34",
+    "gpu": "NVIDIA L40S"
   },
   "load": {
-    "seconds": 0.00036088377237319946,
+    "seconds": 0.0006059559527784586,
     "splits_read_from_disk": 0
   },
   "train": {
-    "fit_seconds": 479.0213918238878,
-    "epochs": 59,
-    "train_seconds": 462.1156026683748,
-    "median_epoch_seconds": 7.780179262161255,
-    "compute_seconds": 460.5401907339692,
-    "data_seconds": 1.5754119344055653,
-    "valid_seconds": 16.538903176784515
+    "fit_seconds": 119.39246907015331,
+    "epochs": 52,
+    "train_seconds": 107.90213361964561,
+    "median_epoch_seconds": 2.074493173509836,
+    "compute_seconds": 103.53701382037252,
+    "data_seconds": 4.365119799273089,
+    "valid_seconds": 10.921177807729691
   },
   "inference_valid": {
     "n_slides": 574,
-    "model_seconds": 0.27077459916472435,
-    "seconds_per_slide": 0.00047173275115805637,
-    "total_seconds": 0.28251970559358597
+    "model_seconds": 0.18633026187308133,
+    "seconds_per_slide": 0.00032461718096355634,
+    "total_seconds": 0.243336021900177
   }
 }

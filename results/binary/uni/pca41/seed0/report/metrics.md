@@ -1,7 +1,7 @@
 | metric | valid |
 |---|---|
 | n_slides | 574 |
-| auc | 0.982 |
+| auc | 0.981 |
 | average_precision | 0.956 |
 | accuracy | 0.965 |
 | balanced_accuracy | 0.946 |

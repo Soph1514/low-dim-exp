@@ -2,10 +2,10 @@
 |---|---|
 | n_slides | 574 |
 | auc | 0.972 |
-| average_precision | 0.934 |
-| accuracy | 0.949 |
-| balanced_accuracy | 0.921 |
-| sensitivity | 0.872 |
-| specificity | 0.969 |
-| recall: not_malignant | 0.969 |
-| recall: malignant | 0.872 |
+| average_precision | 0.933 |
+| accuracy | 0.951 |
+| balanced_accuracy | 0.918 |
+| sensitivity | 0.863 |
+| specificity | 0.974 |
+| recall: not_malignant | 0.974 |
+| recall: malignant | 0.863 |

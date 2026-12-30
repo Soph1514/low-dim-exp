@@ -1,7 +1,7 @@
 {
   "valid": {
     "n_slides": 574,
-    "auc": 0.9785670201425125,
+    "auc": 0.9786044249939218,
     "accuracy": 0.9651567944250871,
     "balanced_accuracy": 0.9495034505975426,
     "per_class_recall": [
@@ -20,6 +20,6 @@
     ],
     "specificity": 0.975929978118162,
     "sensitivity": 0.9230769230769231,
-    "average_precision": 0.9592492475136808
+    "average_precision": 0.9594491847484775
   }
 }

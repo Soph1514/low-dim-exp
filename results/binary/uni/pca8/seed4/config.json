@@ -4,7 +4,7 @@
   "task": "binary",
   "seed": 4,
   "projection": "pca",
-  "epochs": 200,
+  "epochs": 500,
   "lr": 0.0001,
   "attn_dim": 128,
   "dim": 8,

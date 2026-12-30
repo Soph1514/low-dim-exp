@@ -1,11 +1,11 @@
 | metric | valid |
 |---|---|
 | n_slides | 574 |
-| auc | 0.951 |
-| average_precision | 0.913 |
-| accuracy | 0.941 |
-| balanced_accuracy | 0.896 |
-| sensitivity | 0.821 |
-| specificity | 0.972 |
-| recall: not_malignant | 0.972 |
-| recall: malignant | 0.821 |
+| auc | 0.956 |
+| average_precision | 0.922 |
+| accuracy | 0.943 |
+| balanced_accuracy | 0.907 |
+| sensitivity | 0.846 |
+| specificity | 0.967 |
+| recall: not_malignant | 0.967 |
+| recall: malignant | 0.846 |

@@ -2,7 +2,7 @@
 |---|---|
 | n_slides | 574 |
 | auc | 0.974 |
-| average_precision | 0.935 |
+| average_precision | 0.937 |
 | accuracy | 0.949 |
 | balanced_accuracy | 0.914 |
 | sensitivity | 0.855 |

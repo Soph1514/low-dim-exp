@@ -7,22 +7,22 @@
     "gpu": "NVIDIA L40S"
   },
   "load": {
-    "seconds": 0.0005521818529814482,
+    "seconds": 0.0005466758739203215,
     "splits_read_from_disk": 0
   },
   "train": {
-    "fit_seconds": 77.43892795988359,
+    "fit_seconds": 77.11881903116591,
     "epochs": 24,
-    "train_seconds": 64.32515508052893,
-    "median_epoch_seconds": 2.6473020049743354,
-    "compute_seconds": 62.21024350798689,
-    "data_seconds": 2.1149115725420415,
-    "valid_seconds": 12.858269748510793
+    "train_seconds": 64.06086038774811,
+    "median_epoch_seconds": 2.642322310479358,
+    "compute_seconds": 61.978832674445584,
+    "data_seconds": 2.082027713302523,
+    "valid_seconds": 12.757609192514792
   },
   "inference_valid": {
     "n_slides": 574,
-    "model_seconds": 0.5013115522451699,
-    "seconds_per_slide": 0.000873365073597857,
-    "total_seconds": 0.5639419718645513
+    "model_seconds": 0.4918774168472737,
+    "seconds_per_slide": 0.000856929297643334,
+    "total_seconds": 0.5544004058465362
   }
 }
