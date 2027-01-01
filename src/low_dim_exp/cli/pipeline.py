@@ -32,8 +32,9 @@ def clear_stale_outputs(run: Path) -> None:
     shutil.rmtree(run / "report", ignore_errors=True)
 
 
-def train_run(cfg: RunConfig):
+def train_run(cfg: RunConfig, out: Path | None = None) -> Path:
     """Train one ABMIL run and save everything evaluate and report need.
+    Saves to `out` if given (used by `tune`), otherwise to the usual run_dir.
     Returns the run folder.
     """
     set_seed(cfg.seed)
@@ -59,7 +60,7 @@ def train_run(cfg: RunConfig):
         history = fit(model, train_loader, valid_loader, loss_fn, optimizer, cfg.epochs,
                       num_classes(cfg.task), cfg.patience)
 
-    out = run_dir(cfg)
+    out = out or run_dir(cfg)
     out.mkdir(parents=True, exist_ok=True)
     clear_stale_outputs(out)
     save_config(cfg, out / "config.json")

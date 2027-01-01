@@ -26,4 +26,5 @@ htmlcov/
 dev-data/
 *.zarr/
 *.log
+results_tuning/**/seed*/
 

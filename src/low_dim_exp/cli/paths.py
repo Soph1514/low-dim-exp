@@ -28,10 +28,16 @@ def pca_path(encoder: str) -> Path:
     """The PCA written by `fit-pca`, shared by every PCA dimension."""
     return results_root() / f"pca_{encoder}.pt"
 
+def projection_name(cfg: RunConfig) -> str:
+    """Folder name of the projection: 'none', or e.g. 'pca128'."""
+    return "none" if cfg.projection == "none" else f"{cfg.projection}{cfg.dim}"
+
 def run_dir(cfg: RunConfig) -> Path:
     """Folder holding every output of one run."""
-    if cfg.projection == "none":
-        projection = "none"
-    else:
-        projection = f"{cfg.projection}{cfg.dim}"   # e.g. pca128
-    return results_root() / cfg.task / cfg.encoder / projection / f"seed{cfg.seed}"
+    return results_root() / cfg.task / cfg.encoder / projection_name(cfg) / f"seed{cfg.seed}"
+
+def tuning_dir(cfg: RunConfig) -> Path:
+    """Folder of one hyperparameter search, e.g. results_tuning/binary/uni/none.
+    """
+    root = results_root()
+    return root.with_name(f"{root.name}_tuning") / cfg.task / cfg.encoder / projection_name(cfg)

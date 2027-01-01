@@ -5,6 +5,7 @@ from low_dim_exp.cli.estimate_id import estimate_id
 from low_dim_exp.cli.fit_pca import fit_pca
 from low_dim_exp.cli.pipeline import evaluate, run, train
 from low_dim_exp.cli.report import report
+from low_dim_exp.cli.tune import tune
 
 
 @click.group()
@@ -19,6 +20,7 @@ cli.add_command(report)
 cli.add_command(aggregate)
 cli.add_command(fit_pca)
 cli.add_command(estimate_id)
+cli.add_command(tune)
 
 
 def main():
